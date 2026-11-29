@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Form for uploading a global custom SVG icon for a course module type.
+ * Form for uploading a global custom SVG/image icon for a course module type.
  *
  * @package    local_courseicons
  * @copyright  2026 EduPlugins Studio
@@ -24,6 +24,7 @@
 
 namespace local_courseicons\form;
 
+use local_courseicons\image_optimizer;
 use moodleform;
 
 defined('MOODLE_INTERNAL') || die();
@@ -43,12 +44,14 @@ class global_icon_upload_form extends moodleform {
         $mform = $this->_form;
         $customdata = $this->_customdata;
 
-        $modname = $customdata['modname'];
+        $modname = clean_param((string)$customdata['modname'], PARAM_ALPHANUMEXT);
+        $context = \context_system::instance();
+        $pluginlabel = format_string(get_string('pluginname', 'mod_' . $modname), true, ['context' => $context]);
 
         $mform->addElement('hidden', 'modname', $modname);
         $mform->setType('modname', PARAM_ALPHANUMEXT);
 
-        $headingtext = get_string('uploaddefaulticon', 'local_courseicons', get_string('pluginname', 'mod_' . $modname));
+        $headingtext = get_string('uploaddefaulticon', 'local_courseicons', $pluginlabel);
         $mform->addElement('static', 'form_heading', '', \html_writer::tag('h3', $headingtext, ['class' => 'mb-4 mt-2']));
 
         // Get library icons.
@@ -61,7 +64,7 @@ class global_icon_upload_form extends moodleform {
                     continue;
                 }
                 $ext = pathinfo($file, PATHINFO_EXTENSION);
-                if (in_array(strtolower($ext), ['svg', 'png', 'jpg', 'jpeg', 'gif'])) {
+                if (in_array(strtolower($ext), ['svg', 'png', 'jpg', 'jpeg', 'gif'], true)) {
                     $libraryicons[] = $file;
                 }
             }
@@ -73,7 +76,6 @@ class global_icon_upload_form extends moodleform {
         $globalrecord = $DB->get_record('local_courseicons_global', ['modname' => $modname]);
 
         if ($globalrecord) {
-            $context = \context_system::instance();
             $files = $fs->get_area_files($context->id, 'local_courseicons', 'globalicon', $globalrecord->id, 'id', false);
             if (!empty($files)) {
                 $file = reset($files);
@@ -81,10 +83,7 @@ class global_icon_upload_form extends moodleform {
             }
         }
 
-        $iscurrentinlibrary = false;
-        if (!empty($currentfilename) && in_array($currentfilename, $libraryicons)) {
-            $iscurrentinlibrary = true;
-        }
+        $iscurrentinlibrary = !empty($currentfilename) && in_array($currentfilename, $libraryicons, true);
 
         $defaulttab = 'library';
         $selectedicon = $iscurrentinlibrary ? $currentfilename : '';
@@ -117,17 +116,17 @@ class global_icon_upload_form extends moodleform {
         foreach ($libraryicons as $iconfile) {
             $iconname = pathinfo($iconfile, PATHINFO_FILENAME);
             $displayname = ucfirst(str_replace(['-', '_'], ' ', $iconname));
-            $iconurl = $OUTPUT->image_url('library/' . $iconname, 'local_courseicons');
+            $iconurl = $OUTPUT->image_url('library/' . $iconname, 'local_courseicons')->out(false);
             $selectedclass = ($selectedicon === $iconfile) ? ' selected' : '';
 
             $libpanehtml .= '<div class="courseicons-grid-item' . $selectedclass . '" ' .
                 'data-icon="' . s($iconfile) . '" data-name="' . s($displayname) . '">';
-            $libpanehtml .= '<img src="' . $iconurl . '" alt="' . s($displayname) . '">';
+            $libpanehtml .= '<img src="' . s($iconurl) . '" alt="' . s($displayname) . '">';
             $libpanehtml .= '<span class="courseicons-grid-item-name">' . s($displayname) . '</span>';
             $libpanehtml .= '</div>';
         }
 
-        $libpanehtml .= '</div>'; // End courseicons-grid.
+        $libpanehtml .= '</div>';
 
         $mform->addElement('static', 'tab_pane_library', '', $libpanehtml);
 
@@ -142,7 +141,7 @@ class global_icon_upload_form extends moodleform {
         $mform->addElement(
             'filemanager',
             'iconfile_filemanager',
-            get_string('uploadicon', 'local_courseicons', get_string('pluginname', 'mod_' . $modname)),
+            get_string('uploadicon', 'local_courseicons', $pluginlabel),
             null,
             $filemanageropts
         );
@@ -155,5 +154,63 @@ class global_icon_upload_form extends moodleform {
         $PAGE->requires->js_call_amd('local_courseicons/form', 'init', [[
             'noIconsFoundStr' => get_string('noiconsfound', 'local_courseicons'),
         ]]);
+    }
+
+    /**
+     * Validates uploaded custom icon files before saving.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array
+     */
+    public function validation($data, $files): array {
+        global $USER;
+        $errors = parent::validation($data, $files);
+
+        if (!empty($data['deleteicon'])) {
+            return $errors;
+        }
+
+        if (($data['active_tab'] ?? 'upload') === 'library' && !empty($data['library_icon'])) {
+            return $errors;
+        }
+
+        if (!empty($data['iconfile_filemanager'])) {
+            $usercontext = \context_user::instance($USER->id);
+            $fs = get_file_storage();
+            $draftfiles = $fs->get_area_files(
+                $usercontext->id,
+                'user',
+                'draft',
+                (int)$data['iconfile_filemanager'],
+                'id',
+                false
+            );
+
+            foreach ($draftfiles as $draftfile) {
+                $mimetype = $draftfile->get_mimetype();
+                $ext = strtolower(pathinfo($draftfile->get_filename(), PATHINFO_EXTENSION));
+                $content = $draftfile->get_content();
+
+                if ($mimetype === 'image/svg+xml' || $ext === 'svg') {
+                    if (image_optimizer::sanitize_svg($content) === null) {
+                        $errors['iconfile_filemanager'] = get_string('invalidfiletype', 'error', $draftfile->get_filename());
+                    }
+                } else {
+                    $imginfo = @getimagesizefromstring($content);
+                    if (
+                        $imginfo === false ||
+                        $imginfo[0] <= 0 ||
+                        $imginfo[1] <= 0 ||
+                        $imginfo[0] > image_optimizer::MAX_SOURCE_DIMENSION ||
+                        $imginfo[1] > image_optimizer::MAX_SOURCE_DIMENSION
+                    ) {
+                        $errors['iconfile_filemanager'] = get_string('invalidfiletype', 'error', $draftfile->get_filename());
+                    }
+                }
+            }
+        }
+
+        return $errors;
     }
 }

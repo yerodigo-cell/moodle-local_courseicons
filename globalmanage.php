@@ -35,6 +35,11 @@ admin_externalpage_setup('local_courseicons');
 $modname = optional_param('modname', '', PARAM_ALPHANUMEXT);
 $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 
+$installedmods = core_component::get_plugin_list('mod');
+if (!empty($modname) && !isset($installedmods[$modname])) {
+    throw new \moodle_exception('invalidrecord');
+}
+
 $context = context_system::instance();
 
 $url = new moodle_url('/local/courseicons/globalmanage.php');
@@ -60,6 +65,9 @@ if ($action === 'delete' && !empty($modname)) {
     if (!empty($modnames)) {
         $fs = get_file_storage();
         foreach ($modnames as $mname) {
+            if (!isset($installedmods[$mname])) {
+                continue;
+            }
             if ($globalrecord = $DB->get_record('local_courseicons_global', ['modname' => $mname])) {
                 $DB->delete_records('local_courseicons_global', ['id' => $globalrecord->id]);
                 $fs->delete_area_files($context->id, 'local_courseicons', 'globalicon', $globalrecord->id);
@@ -81,16 +89,9 @@ if ($action === 'delete' && !empty($modname)) {
 
 if (!empty($modname)) {
     $globalrecord = $DB->get_record('local_courseicons_global', ['modname' => $modname]);
-    if (!$globalrecord) {
-        $globalrecord = new \stdClass();
-        $globalrecord->modname = $modname;
-        $globalrecord->timecreated = time();
-        $globalrecord->timemodified = time();
-        $globalrecord->id = $DB->insert_record('local_courseicons_global', $globalrecord);
-    }
 
     $filearea = 'globalicon';
-    $fileitemid = $globalrecord->id;
+    $fileitemid = $globalrecord ? (int)$globalrecord->id : null;
 
     $draftitemid = file_get_submitted_draft_itemid('iconfile_filemanager');
     $fileopts = ['subdirs' => 0, 'maxfiles' => 1];
@@ -118,9 +119,11 @@ if (!empty($modname)) {
         redirect($url);
     } else if ($data = $mform->get_data()) {
         if (!empty($data->deleteicon)) {
-            $DB->delete_records('local_courseicons_global', ['id' => $globalrecord->id]);
-            $fs = get_file_storage();
-            $fs->delete_area_files($context->id, 'local_courseicons', 'globalicon', $globalrecord->id);
+            if ($globalrecord) {
+                $DB->delete_records('local_courseicons_global', ['id' => $globalrecord->id]);
+                $fs = get_file_storage();
+                $fs->delete_area_files($context->id, 'local_courseicons', 'globalicon', $globalrecord->id);
+            }
 
             cache::make('local_courseicons', 'course_css')->purge();
 
@@ -131,17 +134,36 @@ if (!empty($modname)) {
                 \core\output\notification::NOTIFY_SUCCESS
             );
         } else {
+            // Create DB record only on validated POST submission.
+            if (!$globalrecord) {
+                $globalrecord = new \stdClass();
+                $globalrecord->modname = $modname;
+                $globalrecord->timecreated = time();
+                $globalrecord->timemodified = time();
+                $globalrecord->id = $DB->insert_record('local_courseicons_global', $globalrecord);
+                $fileitemid = (int)$globalrecord->id;
+            }
+
             $activetab = $data->active_tab ?? 'upload';
             $libraryicon = $data->library_icon ?? '';
             $saved = false;
 
             if ($activetab === 'library' && !empty($libraryicon)) {
                 $libraryicon = clean_param($libraryicon, PARAM_FILE);
-                $filepath = $CFG->dirroot . '/local/courseicons/pix/library/' . $libraryicon;
+                $allowedexts = ['svg', 'png', 'jpg', 'jpeg', 'gif'];
+                $ext = strtolower(pathinfo($libraryicon, PATHINFO_EXTENSION));
                 $realbase = realpath($CFG->dirroot . '/local/courseicons/pix/library');
-                $realfile = realpath($filepath);
+                $realfile = ($libraryicon !== '' && $realbase !== false)
+                    ? realpath($CFG->dirroot . '/local/courseicons/pix/library/' . $libraryicon)
+                    : false;
 
-                if ($realfile !== false && strpos($realfile, $realbase) === 0 && file_exists($realfile)) {
+                if (
+                    $realbase !== false &&
+                    $realfile !== false &&
+                    strpos($realfile, $realbase . DIRECTORY_SEPARATOR) === 0 &&
+                    in_array($ext, $allowedexts, true) &&
+                    is_file($realfile)
+                ) {
                     $fs = get_file_storage();
                     $fs->delete_area_files($context->id, 'local_courseicons', $filearea, $fileitemid);
 
@@ -178,8 +200,13 @@ if (!empty($modname)) {
                 $fileitemid
             );
 
-            $globalrecord->timemodified = time();
-            $DB->update_record('local_courseicons_global', $globalrecord);
+            $savedfiles = $fs->get_area_files($context->id, 'local_courseicons', $filearea, $fileitemid, 'id', false);
+            if (!empty($savedfiles)) {
+                $globalrecord->timemodified = time();
+                $DB->update_record('local_courseicons_global', $globalrecord);
+            } else {
+                $DB->delete_records('local_courseicons_global', ['id' => $globalrecord->id]);
+            }
 
             cache::make('local_courseicons', 'course_css')->purge();
 
@@ -259,12 +286,12 @@ if (!empty($modname) && isset($mform)) {
 
         $hascustom = 0;
         if (isset($globalicons[$mname])) {
-            $hascustom = 1;
             $grecord = $globalicons[$mname];
             $fs = get_file_storage();
             $files = $fs->get_area_files($context->id, 'local_courseicons', 'globalicon', $grecord->id, 'id', false);
 
             if (!empty($files)) {
+                $hascustom = 1;
                 $file = reset($files);
                 $murl = moodle_url::make_pluginfile_url(
                     $context->id,
@@ -294,7 +321,9 @@ if (!empty($modname) && isset($mform)) {
                     ['data-confirm' => get_string('deleteiconconfirm', 'local_courseicons'), 'class' => 'text-danger']
                 ));
             }
-        } else {
+        }
+
+        if (!$hascustom) {
             $previewhtml = $OUTPUT->pix_icon(
                 'monologo',
                 '',
@@ -303,7 +332,6 @@ if (!empty($modname) && isset($mform)) {
             );
         }
 
-        $statushtml = '';
         if ($hascustom) {
             $statushtml = html_writer::span(get_string('customized', 'local_courseicons'), 'badge bg-success text-white');
         } else {
@@ -321,7 +349,7 @@ if (!empty($modname) && isset($mform)) {
         $actionhtml = $OUTPUT->render($actionmenu);
 
         $modicon = $OUTPUT->pix_icon('monologo', '', $mname, ['class' => 'icon']);
-        $modnamecell = $modicon . ' ' . format_string($pluginname);
+        $modnamecell = $modicon . ' ' . format_string($pluginname, true, ['context' => $context]);
 
         $cellaction = new html_table_cell($actionhtml);
         $cellaction->attributes['class'] = 'text-end';

@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Hook listeners for local_courseicons.
+ * Hook listeners and event observers for local_courseicons.
  *
  * @package    local_courseicons
  * @copyright  2026 EduPlugins Studio
@@ -44,9 +44,8 @@ class hook_listener {
     }
 
     /**
-     * Fallback handler for Moodle course copy/restore.
-     * We bypass Moodle's XML core parser completely to avoid crashes.
-     * We map the old course modules to the new ones by comparing their names and types.
+     * Handler for Moodle course copy/restore.
+     * Verifies same-site provenance and source course permissions before copying icons.
      *
      * @param \core\event\course_restored $event
      */
@@ -54,131 +53,197 @@ class hook_listener {
         try {
             global $DB;
 
-            $newcourseid = $event->objectid;
-
-            // Find the old course ID from the event data.
-            $oldcourseid = $event->other['originalcourseid'] ?? null;
-            if (!$oldcourseid || $oldcourseid == $newcourseid) {
+            // Only copy from the live database when restoring a backup originating from this exact site.
+            if (empty($event->other['samesite'])) {
                 return;
             }
 
-            // Get all icons from the old course.
+            $newcourseid = (int)$event->objectid;
+            $oldcourseid = (int)($event->other['originalcourseid'] ?? 0);
+            if ($oldcourseid <= 1 || $newcourseid <= 1 || $oldcourseid === $newcourseid) {
+                return;
+            }
+
+            if (!$DB->record_exists('course', ['id' => $oldcourseid])) {
+                return;
+            }
+
+            $oldcoursecontext = \context_course::instance($oldcourseid, IGNORE_MISSING);
+            $newcoursecontext = \context_course::instance($newcourseid, IGNORE_MISSING);
+            if (!$oldcoursecontext || !$newcoursecontext) {
+                return;
+            }
+
+            // Ensure the user performing the restore has legitimate access to back up or manage the source course.
+            $userid = (int)$event->userid;
+            if (
+                $userid <= 0 ||
+                (!has_capability('moodle/backup:backupcourse', $oldcoursecontext, $userid) &&
+                 !has_capability('local/courseicons:manage', $oldcoursecontext, $userid))
+            ) {
+                return;
+            }
+
             $oldrecords = $DB->get_records('local_courseicons', ['courseid' => $oldcourseid]);
-            if (empty($oldrecords)) {
+            $olddefaults = $DB->get_records('local_courseicons_def', ['courseid' => $oldcourseid]);
+            if (empty($oldrecords) && empty($olddefaults)) {
                 return;
             }
 
-            $oldmodinfo = get_fast_modinfo($oldcourseid);
-            $newmodinfo = get_fast_modinfo($newcourseid);
             $fs = get_file_storage();
 
-            foreach ($oldrecords as $oldrecord) {
-                $oldcmid = $oldrecord->cmid;
+            if (!empty($oldrecords)) {
+                $oldmodinfo = get_fast_modinfo($oldcourseid);
+                $newmodinfo = get_fast_modinfo($newcourseid);
 
-                // Find the old cm's name and modname.
-                if (!isset($oldmodinfo->cms[$oldcmid])) {
-                    continue;
-                }
-                $oldcm = $oldmodinfo->cms[$oldcmid];
-                $oldname = $oldcm->name;
-                $oldmodname = $oldcm->modname;
-
-                // Search for the corresponding cm in the new course.
-                $newcmid = null;
-                foreach ($newmodinfo->get_cms() as $newcm) {
-                    if ($newcm->name === $oldname && $newcm->modname === $oldmodname) {
-                        $newcmid = $newcm->id;
-                        break;
+                foreach ($oldrecords as $oldrecord) {
+                    $oldcmid = (int)$oldrecord->cmid;
+                    if (!isset($oldmodinfo->cms[$oldcmid])) {
+                        continue;
                     }
-                }
+                    $oldcm = $oldmodinfo->cms[$oldcmid];
+                    $oldname = $oldcm->name;
+                    $oldmodname = $oldcm->modname;
 
-                if (!$newcmid) {
-                    continue;
-                }
-
-                // Create new record.
-                if (!$DB->record_exists('local_courseicons', ['cmid' => $newcmid])) {
-                    $newrecord = new \stdClass();
-                    $newrecord->courseid = $newcourseid;
-                    $newrecord->cmid = $newcmid;
-                    $newrecord->timecreated = time();
-                    $newrecord->timemodified = time();
-                    $DB->insert_record('local_courseicons', $newrecord);
-                }
-
-                // Copy the file.
-                $oldmodcontext = \context_module::instance($oldcmid, IGNORE_MISSING);
-                $newmodcontext = \context_module::instance($newcmid, IGNORE_MISSING);
-
-                if ($oldmodcontext && $newmodcontext) {
-                    $oldfiles = $fs->get_area_files($oldmodcontext->id, 'local_courseicons', 'activityicon', 0, 'id', false);
-                    foreach ($oldfiles as $oldfile) {
-                        if ($oldfile->is_directory()) {
-                            continue;
+                    $newcmid = null;
+                    foreach ($newmodinfo->get_cms() as $newcm) {
+                        if ($newcm->name === $oldname && $newcm->modname === $oldmodname) {
+                            $newcmid = (int)$newcm->id;
+                            break;
                         }
-                        $filepath = $oldfile->get_filepath();
-                        $filename = $oldfile->get_filename();
-                        if ($fs->file_exists($newmodcontext->id, 'local_courseicons', 'activityicon', 0, $filepath, $filename)) {
-                            continue;
+                    }
+
+                    if (!$newcmid) {
+                        continue;
+                    }
+
+                    if (!$DB->record_exists('local_courseicons', ['courseid' => $newcourseid, 'cmid' => $newcmid])) {
+                        $newrecord = new \stdClass();
+                        $newrecord->courseid = $newcourseid;
+                        $newrecord->cmid = $newcmid;
+                        $newrecord->timecreated = time();
+                        $newrecord->timemodified = time();
+                        $DB->insert_record('local_courseicons', $newrecord);
+                    }
+
+                    $oldmodcontext = \context_module::instance($oldcmid, IGNORE_MISSING);
+                    $newmodcontext = \context_module::instance($newcmid, IGNORE_MISSING);
+
+                    if ($oldmodcontext && $newmodcontext) {
+                        $oldfiles = $fs->get_area_files($oldmodcontext->id, 'local_courseicons', 'activityicon', 0, 'id', false);
+                        foreach ($oldfiles as $oldfile) {
+                            if ($oldfile->is_directory()) {
+                                continue;
+                            }
+                            $filepath = $oldfile->get_filepath();
+                            $filename = $oldfile->get_filename();
+                            $exists = $fs->file_exists(
+                                $newmodcontext->id,
+                                'local_courseicons',
+                                'activityicon',
+                                0,
+                                $filepath,
+                                $filename
+                            );
+                            if ($exists) {
+                                continue;
+                            }
+                            $newfilerecord = [
+                                'contextid' => $newmodcontext->id,
+                                'component' => 'local_courseicons',
+                                'filearea'  => 'activityicon',
+                                'itemid'    => 0,
+                                'filepath'  => $filepath,
+                                'filename'  => $filename,
+                            ];
+                            $fs->create_file_from_storedfile($newfilerecord, $oldfile);
                         }
-                        $newfilerecord = [
-                            'contextid' => $newmodcontext->id,
-                            'component' => 'local_courseicons',
-                            'filearea'  => 'activityicon',
-                            'itemid'    => 0,
-                            'filepath'  => $oldfile->get_filepath(),
-                            'filename'  => $oldfile->get_filename(),
-                        ];
-                        $fs->create_file_from_storedfile($newfilerecord, $oldfile);
+                        image_optimizer::optimize_area_files($newmodcontext->id, 'local_courseicons', 'activityicon', 0);
                     }
                 }
             }
 
-            // Copy default icons.
-            $olddefaults = $DB->get_records('local_courseicons_def', ['courseid' => $oldcourseid]);
             if (!empty($olddefaults)) {
-                $oldcoursecontext = \context_course::instance($oldcourseid, IGNORE_MISSING);
-                $newcoursecontext = \context_course::instance($newcourseid, IGNORE_MISSING);
-
                 foreach ($olddefaults as $olddef) {
-                    if (!$DB->record_exists('local_courseicons_def', ['courseid' => $newcourseid, 'modname' => $olddef->modname])) {
+                    $modname = clean_param($olddef->modname, PARAM_ALPHANUMEXT);
+                    if ($modname === '') {
+                        continue;
+                    }
+                    if (!$DB->record_exists('local_courseicons_def', ['courseid' => $newcourseid, 'modname' => $modname])) {
                         $newdef = new \stdClass();
                         $newdef->courseid = $newcourseid;
-                        $newdef->modname = $olddef->modname;
+                        $newdef->modname = $modname;
                         $newdef->timecreated = time();
                         $newdef->timemodified = time();
                         $newdef->id = $DB->insert_record('local_courseicons_def', $newdef);
 
-                        if ($oldcoursecontext && $newcoursecontext) {
-                            $oldfiles = $fs->get_area_files(
-                                $oldcoursecontext->id,
-                                'local_courseicons',
-                                'defaulticon',
-                                $olddef->id,
-                                'id',
-                                false
-                            );
-                            foreach ($oldfiles as $oldfile) {
-                                if ($oldfile->is_directory()) {
-                                    continue;
-                                }
-                                $newfilerecord = [
-                                    'contextid' => $newcoursecontext->id,
-                                    'component' => 'local_courseicons',
-                                    'filearea'  => 'defaulticon',
-                                    'itemid'    => $newdef->id,
-                                    'filepath'  => $oldfile->get_filepath(),
-                                    'filename'  => $oldfile->get_filename(),
-                                ];
-                                $fs->create_file_from_storedfile($newfilerecord, $oldfile);
+                        $oldfiles = $fs->get_area_files(
+                            $oldcoursecontext->id,
+                            'local_courseicons',
+                            'defaulticon',
+                            $olddef->id,
+                            'id',
+                            false
+                        );
+                        foreach ($oldfiles as $oldfile) {
+                            if ($oldfile->is_directory()) {
+                                continue;
                             }
+                            $newfilerecord = [
+                                'contextid' => $newcoursecontext->id,
+                                'component' => 'local_courseicons',
+                                'filearea'  => 'defaulticon',
+                                'itemid'    => $newdef->id,
+                                'filepath'  => $oldfile->get_filepath(),
+                                'filename'  => $oldfile->get_filename(),
+                            ];
+                            $fs->create_file_from_storedfile($newfilerecord, $oldfile);
                         }
+                        image_optimizer::optimize_area_files(
+                            $newcoursecontext->id,
+                            'local_courseicons',
+                            'defaulticon',
+                            $newdef->id
+                        );
                     }
                 }
             }
+
+            \cache::make('local_courseicons', 'course_css')->delete($newcourseid);
         } catch (\Throwable $e) {
-            // We MUST catch everything to guarantee the async task never hangs at 100%.
             debugging("LOCAL_COURSEICONS OBSERVER ERROR: " . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Cleans up custom icon metadata when a course module is deleted.
+     *
+     * @param \core\event\course_module_deleted $event
+     */
+    public static function course_module_deleted(\core\event\course_module_deleted $event): void {
+        global $DB;
+        $cmid = (int)$event->objectid;
+        $courseid = (int)$event->courseid;
+        if ($cmid > 0) {
+            $DB->delete_records('local_courseicons', ['cmid' => $cmid]);
+        }
+        if ($courseid > 0) {
+            \cache::make('local_courseicons', 'course_css')->delete($courseid);
+        }
+    }
+
+    /**
+     * Cleans up custom and default icon metadata when a course is deleted.
+     *
+     * @param \core\event\course_deleted $event
+     */
+    public static function course_deleted(\core\event\course_deleted $event): void {
+        global $DB;
+        $courseid = (int)$event->objectid;
+        if ($courseid > 0) {
+            $DB->delete_records('local_courseicons', ['courseid' => $courseid]);
+            $DB->delete_records('local_courseicons_def', ['courseid' => $courseid]);
+            \cache::make('local_courseicons', 'course_css')->delete($courseid);
         }
     }
 }

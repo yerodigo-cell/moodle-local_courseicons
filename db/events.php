@@ -29,4 +29,12 @@ $observers = [
         'eventname'   => '\core\event\course_restored',
         'callback'    => 'local_courseicons\hook_listener::course_restored',
     ],
+    [
+        'eventname'   => '\core\event\course_module_deleted',
+        'callback'    => 'local_courseicons\hook_listener::course_module_deleted',
+    ],
+    [
+        'eventname'   => '\core\event\course_deleted',
+        'callback'    => 'local_courseicons\hook_listener::course_deleted',
+    ],
 ];
