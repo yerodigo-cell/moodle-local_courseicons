@@ -76,16 +76,62 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
                 sectionSelect.on('change', filterTable);
             }
 
-            var bindBulkForm = function(selectAllId, checkboxClass, submitBtnId, uploadBtnId, formId, actionInputId, rowClass) {
+            var bindBulkForm = function(
+                selectAllId,
+                checkboxClass,
+                submitBtnId,
+                uploadBtnId,
+                formId,
+                actionInputId,
+                rowClass,
+                orderedInputId
+            ) {
                 var selectAll = $(selectAllId);
                 var checkboxes = $(checkboxClass);
                 var submitBtn = $(submitBtnId);
                 var uploadBtn = uploadBtnId ? $(uploadBtnId) : $();
                 var bulkForm = $(formId);
                 var actionInput = $(actionInputId);
+                var orderedInput = orderedInputId ? $(orderedInputId) : $();
                 var defaultAction = actionInput.val();
+                var selectionOrder = [];
+
+                var syncSelectionOrder = function() {
+                    if (!orderedInput.length) {
+                        return;
+                    }
+                    var checkedMap = {};
+                    checkboxes.filter(':checked').each(function() {
+                        checkedMap[String($(this).val())] = true;
+                    });
+                    selectionOrder = selectionOrder.filter(function(val) {
+                        return Boolean(checkedMap[val]);
+                    });
+                    checkboxes.filter(':checked').each(function() {
+                        var val = String($(this).val());
+                        if (selectionOrder.indexOf(val) === -1) {
+                            selectionOrder.push(val);
+                        }
+                    });
+                    orderedInput.val(selectionOrder.join(','));
+
+                    checkboxes.each(function() {
+                        var cb = $(this);
+                        var badge = cb.closest('.courseicons-select-cell').find('.courseicons-order-badge');
+                        if (!badge.length) {
+                            return;
+                        }
+                        var idx = selectionOrder.indexOf(String(cb.val()));
+                        if (idx !== -1) {
+                            badge.text(String(idx + 1)).removeClass('d-none');
+                        } else {
+                            badge.text('').addClass('d-none');
+                        }
+                    });
+                };
 
                 var updateButtonState = function() {
+                    syncSelectionOrder();
                     var checkedCheckboxes = checkboxes.filter(':checked');
                     var checkedCount = checkedCheckboxes.length;
 
@@ -122,19 +168,37 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
                 selectAll.on('change', function() {
                     var isChecked = $(this).prop('checked');
                     checkboxes.each(function() {
-                        if (rowClass) {
-                            if ($(this).closest(rowClass).is(':visible')) {
-                                $(this).prop('checked', isChecked);
+                        var cb = $(this);
+                        var shouldAffect = !rowClass || cb.closest(rowClass).is(':visible');
+                        if (!shouldAffect) {
+                            return;
+                        }
+                        cb.prop('checked', isChecked);
+                        var val = String(cb.val());
+                        var idx = selectionOrder.indexOf(val);
+                        if (isChecked) {
+                            if (idx === -1) {
+                                selectionOrder.push(val);
                             }
-                        } else {
-                            $(this).prop('checked', isChecked);
+                        } else if (idx !== -1) {
+                            selectionOrder.splice(idx, 1);
                         }
                     });
                     updateButtonState();
                 });
 
                 checkboxes.on('change', function() {
-                    if (!$(this).prop('checked')) {
+                    var cb = $(this);
+                    var val = String(cb.val());
+                    var idx = selectionOrder.indexOf(val);
+                    if (cb.prop('checked')) {
+                        if (idx === -1) {
+                            selectionOrder.push(val);
+                        }
+                    } else {
+                        if (idx !== -1) {
+                            selectionOrder.splice(idx, 1);
+                        }
                         selectAll.prop('checked', false);
                     }
                     updateButtonState();
@@ -155,6 +219,7 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
                 if (bulkForm.length) {
                     bulkForm.on('submit', function(e) {
                         if (submitAction === 'upload') {
+                            syncSelectionOrder();
                             if (actionInput.length) {
                                 actionInput.val('bulkuploadform');
                             }
@@ -204,7 +269,8 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
                 '#courseicons-bulk-upload',
                 '#courseicons-bulk-form',
                 '#courseicons-bulk-action',
-                '.courseicons-row'
+                '.courseicons-row',
+                '#courseicons-ordered-cmids'
             );
 
             // Bind Default Icons Form
@@ -215,6 +281,7 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
                 null,
                 '#courseicons-bulk-def-form',
                 '#courseicons-bulk-def-action',
+                null,
                 null
             );
         }
