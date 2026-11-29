@@ -272,8 +272,10 @@ class image_optimizer {
                     $attrstoremove[] = $attr;
                     continue;
                 }
-                if (($localattr === 'begin' || $localattr === 'end') &&
-                    !preg_match('/^(indefinite|[0-9.]+(ms|s|min|h)?|\s|;|\+|-)+$/i', $val)) {
+                if (
+                    ($localattr === 'begin' || $localattr === 'end') &&
+                    !preg_match('/^(indefinite|[0-9.]+(ms|s|min|h)?|\s|;|\+|-)+$/i', $val)
+                ) {
                     $attrstoremove[] = $attr;
                     continue;
                 }
