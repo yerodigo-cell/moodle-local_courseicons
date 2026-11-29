@@ -954,7 +954,8 @@ if (($cmid > 0 || !empty($cmidslist) || !empty($defmodname)) && isset($mform)) {
 
         if ($currentsection !== $sectionnum) {
             $currentsection = $sectionnum;
-            $iconfolder = '<i class="fa fa-folder-open text-primary me-2 mr-2" aria-hidden="true"></i>';
+            $iconfolder = '<i class="fa fa-folder-open courseicons-section-folder-icon me-2 mr-2" '
+                . 'style="color: #5cc0ed;" aria-hidden="true"></i>';
             $headertitle = html_writer::tag('span', $sectionname, ['class' => 'fw-bold font-weight-bold text-dark']);
             $headercell = new html_table_cell($iconfolder . $headertitle);
             $headercell->colspan = 5;

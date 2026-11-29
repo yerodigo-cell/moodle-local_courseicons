@@ -594,4 +594,9 @@
 .page-local-courseicons-manage .generaltable thead tr {
     background-color: #f5f9fd !important;
 }
+
+.path-local-courseicons .generaltable tbody tr.courseicons-section-header td .courseicons-section-folder-icon,
+.page-local-courseicons-manage .generaltable tbody tr.courseicons-section-header td .courseicons-section-folder-icon {
+    color: #5cc0ed !important;
+}
 /* stylelint-enable declaration-no-important */
