@@ -39,7 +39,7 @@ class global_icon_upload_form extends moodleform {
      * Form definition.
      */
     public function definition(): void {
-        global $CFG, $OUTPUT, $PAGE, $DB;
+        global $CFG, $PAGE, $DB;
 
         $mform = $this->_form;
         $customdata = $this->_customdata;
@@ -116,12 +116,17 @@ class global_icon_upload_form extends moodleform {
         foreach ($libraryicons as $iconfile) {
             $iconname = pathinfo($iconfile, PATHINFO_FILENAME);
             $displayname = ucfirst(str_replace(['-', '_'], ' ', $iconname));
-            $iconurl = $OUTPUT->image_url('library/' . $iconname, 'local_courseicons')->out(false);
+            $mtime = @filemtime($librarydir . '/' . $iconfile) ?: 1;
+            $staticurl = new \moodle_url(
+                '/local/courseicons/pix/library/' . rawurlencode($iconfile),
+                ['v' => $mtime]
+            );
+            $iconurl = $staticurl->out(false);
             $selectedclass = ($selectedicon === $iconfile) ? ' selected' : '';
 
             $libpanehtml .= '<div class="courseicons-grid-item' . $selectedclass . '" ' .
                 'data-icon="' . s($iconfile) . '" data-name="' . s($displayname) . '">';
-            $libpanehtml .= '<img src="' . s($iconurl) . '" alt="' . s($displayname) . '">';
+            $libpanehtml .= '<img src="' . s($iconurl) . '" alt="' . s($displayname) . '" loading="lazy" decoding="async">';
             $libpanehtml .= '<span class="courseicons-grid-item-name">' . s($displayname) . '</span>';
             $libpanehtml .= '</div>';
         }

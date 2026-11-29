@@ -306,6 +306,8 @@ if (!empty($modname) && isset($mform)) {
                     'src' => $murl->out(false),
                     'alt' => get_string('globalicons', 'local_courseicons'),
                     'style' => 'width: 36px; height: 36px; object-fit: contain;',
+                    'loading' => 'lazy',
+                    'decoding' => 'async',
                 ]);
 
                 $delurl = new moodle_url('/local/courseicons/globalmanage.php', [

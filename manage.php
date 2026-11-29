@@ -591,6 +591,8 @@ if (($cmid > 0 || !empty($cmidslist) || !empty($defmodname)) && isset($mform)) {
                     'src' => $murl->out(false),
                     'alt' => get_string('defaulticons', 'local_courseicons'),
                     'style' => 'width: 36px; height: 36px; object-fit: contain;',
+                    'loading' => 'lazy',
+                    'decoding' => 'async',
                 ]);
 
                 $delurl = new moodle_url('/local/courseicons/manage.php', [
@@ -803,6 +805,8 @@ if (($cmid > 0 || !empty($cmidslist) || !empty($defmodname)) && isset($mform)) {
                     'src' => $murl->out(false),
                     'alt' => get_string('customiconpreview', 'local_courseicons'),
                     'style' => 'width: 36px; height: 36px; object-fit: contain;',
+                    'loading' => 'lazy',
+                    'decoding' => 'async',
                 ]);
 
                 $delurl = new moodle_url('/local/courseicons/manage.php', [
