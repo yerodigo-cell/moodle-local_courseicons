@@ -85,7 +85,7 @@ class global_icon_upload_form extends moodleform {
 
         $iscurrentinlibrary = !empty($currentfilename) && in_array($currentfilename, $libraryicons, true);
 
-        $defaulttab = 'library';
+        $defaulttab = (!empty($currentfilename) && !$iscurrentinlibrary) ? 'upload' : 'library';
         $selectedicon = $iscurrentinlibrary ? $currentfilename : '';
 
         // Add hidden inputs for library support.
@@ -156,9 +156,7 @@ class global_icon_upload_form extends moodleform {
         $this->add_action_buttons(true, get_string('savechanges', 'local_courseicons'));
 
         // Require AMD JavaScript.
-        $PAGE->requires->js_call_amd('local_courseicons/form', 'init', [[
-            'noIconsFoundStr' => get_string('noiconsfound', 'local_courseicons'),
-        ]]);
+        $PAGE->requires->js_call_amd('local_courseicons/form', 'init', [false]);
     }
 
     /**
@@ -169,17 +167,39 @@ class global_icon_upload_form extends moodleform {
      * @return array
      */
     public function validation($data, $files): array {
-        global $USER;
+        global $CFG, $USER;
         $errors = parent::validation($data, $files);
 
         if (!empty($data['deleteicon'])) {
             return $errors;
         }
 
-        if (($data['active_tab'] ?? 'upload') === 'library' && !empty($data['library_icon'])) {
+        $activetab = $data['active_tab'] ?? 'library';
+        if ($activetab === 'library') {
+            $chosenicon = (string)($data['library_icon'] ?? '');
+            if ($chosenicon === '') {
+                $errors['tab_pane_library'] = get_string('required');
+                return $errors;
+            }
+            $cleaned = clean_param($chosenicon, PARAM_FILE);
+            $ext = strtolower(pathinfo($cleaned, PATHINFO_EXTENSION));
+            $realbase = realpath($CFG->dirroot . '/local/courseicons/pix/library');
+            $realfile = ($cleaned !== '' && $cleaned === $chosenicon && $realbase !== false)
+                ? realpath($CFG->dirroot . '/local/courseicons/pix/library/' . $cleaned)
+                : false;
+            if (
+                $realbase === false ||
+                $realfile === false ||
+                strpos($realfile, $realbase . DIRECTORY_SEPARATOR) !== 0 ||
+                !in_array($ext, ['svg', 'png', 'jpg', 'jpeg', 'gif'], true) ||
+                !is_file($realfile)
+            ) {
+                $errors['tab_pane_library'] = get_string('sequenceinvalidicon', 'local_courseicons');
+            }
             return $errors;
         }
 
+        $draftfiles = [];
         if (!empty($data['iconfile_filemanager'])) {
             $usercontext = \context_user::instance($USER->id);
             $fs = get_file_storage();
@@ -191,27 +211,32 @@ class global_icon_upload_form extends moodleform {
                 'id',
                 false
             );
+        }
 
-            foreach ($draftfiles as $draftfile) {
-                $mimetype = $draftfile->get_mimetype();
-                $ext = strtolower(pathinfo($draftfile->get_filename(), PATHINFO_EXTENSION));
-                $content = $draftfile->get_content();
+        if (empty($draftfiles)) {
+            $errors['iconfile_filemanager'] = get_string('required');
+            return $errors;
+        }
 
-                if ($mimetype === 'image/svg+xml' || $ext === 'svg') {
-                    if (image_optimizer::sanitize_svg($content) === null) {
-                        $errors['iconfile_filemanager'] = get_string('invalidfiletype', 'error', $draftfile->get_filename());
-                    }
-                } else {
-                    $imginfo = @getimagesizefromstring($content);
-                    if (
-                        $imginfo === false ||
-                        $imginfo[0] <= 0 ||
-                        $imginfo[1] <= 0 ||
-                        $imginfo[0] > image_optimizer::MAX_SOURCE_DIMENSION ||
-                        $imginfo[1] > image_optimizer::MAX_SOURCE_DIMENSION
-                    ) {
-                        $errors['iconfile_filemanager'] = get_string('invalidfiletype', 'error', $draftfile->get_filename());
-                    }
+        foreach ($draftfiles as $draftfile) {
+            $mimetype = $draftfile->get_mimetype();
+            $ext = strtolower(pathinfo($draftfile->get_filename(), PATHINFO_EXTENSION));
+            $content = $draftfile->get_content();
+
+            if ($mimetype === 'image/svg+xml' || $ext === 'svg') {
+                if (image_optimizer::sanitize_svg($content) === null) {
+                    $errors['iconfile_filemanager'] = get_string('invalidfiletype', 'error', $draftfile->get_filename());
+                }
+            } else {
+                $imginfo = @getimagesizefromstring($content);
+                if (
+                    $imginfo === false ||
+                    $imginfo[0] <= 0 ||
+                    $imginfo[1] <= 0 ||
+                    $imginfo[0] > image_optimizer::MAX_SOURCE_DIMENSION ||
+                    $imginfo[1] > image_optimizer::MAX_SOURCE_DIMENSION
+                ) {
+                    $errors['iconfile_filemanager'] = get_string('invalidfiletype', 'error', $draftfile->get_filename());
                 }
             }
         }

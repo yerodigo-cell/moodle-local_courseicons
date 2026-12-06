@@ -144,61 +144,74 @@ if (!empty($modname)) {
                 $fileitemid = (int)$globalrecord->id;
             }
 
+            $fs = get_file_storage();
             $activetab = $data->active_tab ?? 'upload';
             $libraryicon = $data->library_icon ?? '';
             $saved = false;
 
-            if ($activetab === 'library' && !empty($libraryicon)) {
-                $libraryicon = clean_param($libraryicon, PARAM_FILE);
-                $allowedexts = ['svg', 'png', 'jpg', 'jpeg', 'gif'];
-                $ext = strtolower(pathinfo($libraryicon, PATHINFO_EXTENSION));
-                $realbase = realpath($CFG->dirroot . '/local/courseicons/pix/library');
-                $realfile = ($libraryicon !== '' && $realbase !== false)
-                    ? realpath($CFG->dirroot . '/local/courseicons/pix/library/' . $libraryicon)
-                    : false;
+            if ($activetab === 'library') {
+                if (!empty($libraryicon)) {
+                    $libraryicon = clean_param($libraryicon, PARAM_FILE);
+                    $allowedexts = ['svg', 'png', 'jpg', 'jpeg', 'gif'];
+                    $ext = strtolower(pathinfo($libraryicon, PATHINFO_EXTENSION));
+                    $realbase = realpath($CFG->dirroot . '/local/courseicons/pix/library');
+                    $realfile = ($libraryicon !== '' && $realbase !== false)
+                        ? realpath($CFG->dirroot . '/local/courseicons/pix/library/' . $libraryicon)
+                        : false;
 
-                if (
-                    $realbase !== false &&
-                    $realfile !== false &&
-                    strpos($realfile, $realbase . DIRECTORY_SEPARATOR) === 0 &&
-                    in_array($ext, $allowedexts, true) &&
-                    is_file($realfile)
-                ) {
-                    $fs = get_file_storage();
-                    $fs->delete_area_files($context->id, 'local_courseicons', $filearea, $fileitemid);
+                    if (
+                        $realbase !== false &&
+                        $realfile !== false &&
+                        strpos($realfile, $realbase . DIRECTORY_SEPARATOR) === 0 &&
+                        in_array($ext, $allowedexts, true) &&
+                        is_file($realfile)
+                    ) {
+                        $fs->delete_area_files($context->id, 'local_courseicons', $filearea, $fileitemid);
 
-                    $filerecord = [
-                        'contextid' => $context->id,
-                        'component' => 'local_courseicons',
-                        'filearea'  => $filearea,
-                        'itemid'    => $fileitemid,
-                        'filepath'  => '/',
-                        'filename'  => $libraryicon,
-                    ];
-                    $fs->create_file_from_pathname($filerecord, $realfile);
+                        $filerecord = [
+                            'contextid' => $context->id,
+                            'component' => 'local_courseicons',
+                            'filearea'  => $filearea,
+                            'itemid'    => $fileitemid,
+                            'filepath'  => '/',
+                            'filename'  => $libraryicon,
+                        ];
+                        $fs->create_file_from_pathname($filerecord, $realfile);
+                        $saved = true;
+                    }
+                }
+            } else {
+                $usercontext = context_user::instance($USER->id);
+                $draftfiles = $fs->get_area_files(
+                    $usercontext->id,
+                    'user',
+                    'draft',
+                    (int)($data->iconfile_filemanager ?? 0),
+                    'id',
+                    false
+                );
+                if (!empty($draftfiles)) {
+                    $fileopts = ['subdirs' => 0, 'maxfiles' => 1];
+                    file_save_draft_area_files(
+                        $data->iconfile_filemanager,
+                        $context->id,
+                        'local_courseicons',
+                        $filearea,
+                        $fileitemid,
+                        $fileopts
+                    );
                     $saved = true;
                 }
             }
 
-            if (!$saved) {
-                $fileopts = ['subdirs' => 0, 'maxfiles' => 1];
-                file_save_draft_area_files(
-                    $data->iconfile_filemanager,
+            if ($saved) {
+                \local_courseicons\image_optimizer::optimize_area_files(
                     $context->id,
                     'local_courseicons',
                     $filearea,
-                    $fileitemid,
-                    $fileopts
+                    $fileitemid
                 );
             }
-
-            $fs = get_file_storage();
-            \local_courseicons\image_optimizer::optimize_area_files(
-                $context->id,
-                'local_courseicons',
-                $filearea,
-                $fileitemid
-            );
 
             $savedfiles = $fs->get_area_files($context->id, 'local_courseicons', $filearea, $fileitemid, 'id', false);
             if (!empty($savedfiles)) {
@@ -263,7 +276,7 @@ if (!empty($modname) && isset($mform)) {
         get_string('activitytypes', 'local_courseicons'),
         get_string('preview', 'local_courseicons'),
         get_string('currenticon', 'local_courseicons'),
-        html_writer::span(get_string('actions'), 'sr-only'),
+        html_writer::span(get_string('actions'), 'accesshide'),
     ];
     $table->attributes['class'] = 'generaltable table table-hover align-middle';
 
@@ -320,7 +333,10 @@ if (!empty($modname) && isset($mform)) {
                     $delurl,
                     new pix_icon('t/delete', get_string('delete')),
                     get_string('delete'),
-                    ['data-confirm' => get_string('deleteiconconfirm', 'local_courseicons'), 'class' => 'text-danger']
+                    [
+                        'data-confirm' => get_string('deleteiconconfirm', 'local_courseicons'),
+                        'class' => 'text-danger courseicons-delete-single',
+                    ]
                 ));
             }
         }
@@ -357,6 +373,7 @@ if (!empty($modname) && isset($mform)) {
         $cellaction->attributes['class'] = 'text-end';
 
         $row = new html_table_row([$checkboxhtml, $modnamecell, $previewhtml, $statushtml, $cellaction]);
+        $row->attributes['class'] = 'courseicons-row';
         $table->data[] = $row;
     }
 

@@ -54,4 +54,11 @@ While the images **do not strictly need to be square** (the plugin uses smart sc
 
 * **Animation Support:** Allows uploading animated GIFs to bring more life and dynamism to your courses.
 
+* **Backup & Restore Support:** Exports and restores both individual activity icons and course-level default icons in standard Moodle `.mbz` backups.
+
+## Icon Library & Third-Party Trademarks
+
+* All generic educational and numbered icons in `pix/library/` are original assets distributed under the **GNU GPL v3 or later** license alongside this plugin.
+* The built-in library also includes recognizable service icons (**YouTube**, **Canva**, **Genially**, **Kahoot!**, **Padlet**, **Wordwall**, and **Wayground**) documented in `thirdpartylibs.xml`. All product names, logos, and brands are property of their respective owners and are included strictly for nominative, educational identification when teachers link external learning resources in their courses. No endorsement or affiliation is implied.
+
 *Developed to improve the visual experience in Moodle.*

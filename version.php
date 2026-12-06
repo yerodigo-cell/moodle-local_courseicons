@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_courseicons';
-$plugin->version   = 2026112901;
+$plugin->version   = 2026120500;
 $plugin->requires  = 2022041900;
-$plugin->release   = 'v2.2.3';
+$plugin->release   = 'v2.2.4';
 $plugin->maturity  = MATURITY_STABLE;

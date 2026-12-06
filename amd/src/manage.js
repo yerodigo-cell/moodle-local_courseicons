@@ -167,9 +167,10 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
 
                 selectAll.on('change', function() {
                     var isChecked = $(this).prop('checked');
+                    var useRowVisibility = Boolean(rowClass) && searchInput.length > 0 && $(rowClass).length > 0;
                     checkboxes.each(function() {
                         var cb = $(this);
-                        var shouldAffect = !rowClass || cb.closest(rowClass).is(':visible');
+                        var shouldAffect = !useRowVisibility || cb.closest(rowClass).is(':visible');
                         if (!shouldAffect) {
                             return;
                         }
@@ -234,9 +235,10 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
 
                         str.get_strings([
                             {key: 'confirm'},
-                            {key: 'delete'}
+                            {key: 'delete'},
+                            {key: 'cancel'}
                         ]).done(function(s) {
-                            Notification.confirm(s[0], confirmMsg, s[1], s[0], function() {
+                            Notification.confirm(s[0], confirmMsg, s[1], s[2], function() {
                                 bulkForm[0].submit();
                             });
                         });
@@ -246,16 +248,17 @@ define(['jquery', 'core/str', 'core/notification'], function($, str, Notificatio
             };
 
             // Single delete confirm is generic
-            $('.courseicons-delete-single').on('click', function(e) {
+            $(document).on('click', '.courseicons-delete-single', function(e) {
                 e.preventDefault();
                 var link = $(this).attr('href');
                 var confirmMsg = $(this).data('confirm');
 
                 str.get_strings([
                     {key: 'confirm'},
-                    {key: 'delete'}
+                    {key: 'delete'},
+                    {key: 'cancel'}
                 ]).done(function(s) {
-                    Notification.confirm(s[0], confirmMsg, s[1], s[0], function() {
+                    Notification.confirm(s[0], confirmMsg, s[1], s[2], function() {
                         window.location.href = link;
                     });
                 });

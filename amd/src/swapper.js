@@ -24,7 +24,7 @@
 define([], function() {
     const SAFE_MODNAME_RE = /^[a-z0-9_-]+$/i;
     const SAFE_CMID_RE = /^\d+$/;
-    const SAFE_URL_RE = /^(https?:\/\/|\/|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$)/i;
+    const SAFE_URL_RE = /^(https?:\/\/[^\s"'<>]+|\/[^\s"'<>]+|data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+)$/i;
 
     return {
         init: function(icons, defaults, globals) {
@@ -34,15 +34,16 @@ define([], function() {
                 (!globals || globals.length === 0)
             ) {
                 const dataElement = document.getElementById('local-courseicons-data');
-                if (dataElement) {
-                    try {
-                        const data = JSON.parse(dataElement.textContent);
-                        icons = Array.isArray(data.icons) ? data.icons : [];
-                        defaults = Array.isArray(data.defaults) ? data.defaults : [];
-                        globals = Array.isArray(data.globals) ? data.globals : [];
-                    } catch (e) {
-                        return;
-                    }
+                if (!dataElement) {
+                    return;
+                }
+                try {
+                    const data = JSON.parse(dataElement.textContent);
+                    icons = Array.isArray(data.icons) ? data.icons : [];
+                    defaults = Array.isArray(data.defaults) ? data.defaults : [];
+                    globals = Array.isArray(data.globals) ? data.globals : [];
+                } catch (e) {
+                    return;
                 }
             }
 
@@ -110,6 +111,10 @@ define([], function() {
                         img.style.setProperty('transform', 'none', 'important');
                         img.style.setProperty('padding', '0', 'important');
                         img.style.setProperty('margin', '0', 'important');
+                        m4Container.style.setProperty('background-color', 'transparent', 'important');
+                        m4Container.style.setProperty('background', 'transparent', 'important');
+                        m4Container.style.setProperty('box-shadow', 'none', 'important');
+                        m4Container.style.setProperty('border', 'none', 'important');
                         m4Container.style.setProperty('display', 'flex', 'important');
                         m4Container.style.setProperty('justify-content', 'center', 'important');
                         m4Container.style.setProperty('align-items', 'center', 'important');
@@ -199,32 +204,40 @@ define([], function() {
                 applyIcons();
             }
 
+            const getObserveContainer = function() {
+                return document.querySelector('.course-content') ||
+                    document.querySelector('#region-main') ||
+                    document.querySelector('#page-header');
+            };
+
             if (typeof MutationObserver !== 'undefined') {
-                let debounceTimer;
-                const observer = new MutationObserver(function(mutations) {
-                    let hasNewNodes = false;
-                    for (let i = 0; i < mutations.length; i++) {
-                        if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
-                            hasNewNodes = true;
-                            break;
+                const initialContainer = getObserveContainer();
+                if (initialContainer) {
+                    let debounceTimer;
+                    const observer = new MutationObserver(function(mutations) {
+                        let hasNewNodes = false;
+                        for (let i = 0; i < mutations.length; i++) {
+                            if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
+                                hasNewNodes = true;
+                                break;
+                            }
                         }
-                    }
 
-                    if (hasNewNodes) {
-                        clearTimeout(debounceTimer);
-                        debounceTimer = setTimeout(function() {
-                            observer.disconnect();
-                            applyIcons();
-                            const container = document.querySelector('.course-content') ||
-                                document.querySelector('#region-main') || document.body;
-                            observer.observe(container, {childList: true, subtree: true});
-                        }, 150);
-                    }
-                });
+                        if (hasNewNodes) {
+                            clearTimeout(debounceTimer);
+                            debounceTimer = setTimeout(function() {
+                                observer.disconnect();
+                                applyIcons();
+                                const container = getObserveContainer();
+                                if (container) {
+                                    observer.observe(container, {childList: true, subtree: true});
+                                }
+                            }, 150);
+                        }
+                    });
 
-                const container = document.querySelector('.course-content') ||
-                    document.querySelector('#region-main') || document.body;
-                observer.observe(container, {childList: true, subtree: true});
+                    observer.observe(initialContainer, {childList: true, subtree: true});
+                }
             }
         }
     };

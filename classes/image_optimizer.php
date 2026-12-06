@@ -167,8 +167,7 @@ class image_optimizer {
                 }
                 $optimizedcontent = ob_get_clean();
 
-                imagedestroy($img);
-                imagedestroy($newimg);
+                unset($img, $newimg);
 
                 if (strlen($optimizedcontent) < strlen($content) || $width > self::MAX_DIMENSION || $height > self::MAX_DIMENSION) {
                     $filerecord = [

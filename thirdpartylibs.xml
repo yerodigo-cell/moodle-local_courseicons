@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<libraries>
+    <library>
+        <location>pix/library/Kahoot.png</location>
+        <name>Kahoot! Brand Icon</name>
+        <description>Trademarked icon of Kahoot! included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>pix/library/Logo-canva.png</location>
+        <name>Canva Brand Icon</name>
+        <description>Trademarked icon of Canva included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>pix/library/Logo-genially.png</location>
+        <name>Genially Brand Icon</name>
+        <description>Trademarked icon of Genially included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>pix/library/Padlet.png</location>
+        <name>Padlet Brand Icon</name>
+        <description>Trademarked icon of Padlet included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>pix/library/Wayground.svg</location>
+        <name>Wayground Brand Icon</name>
+        <description>Trademarked icon of Wayground included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>pix/library/Wordwall.svg</location>
+        <name>Wordwall Brand Icon</name>
+        <description>Trademarked icon of Wordwall included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>pix/library/YouTube.svg</location>
+        <name>YouTube Brand Icon</name>
+        <description>Trademarked icon of YouTube included for nominative identification of external educational activities.</description>
+        <version>1.0</version>
+        <license>Proprietary / Trademark Guidelines</license>
+        <licenseversion></licenseversion>
+    </library>
+</libraries>

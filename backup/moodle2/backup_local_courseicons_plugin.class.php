@@ -31,11 +31,49 @@
  */
 class backup_local_courseicons_plugin extends backup_local_plugin {
     /**
-     * Define module plugin structure.
+     * Defines the module-level backup structure for individual activity icons.
      *
-     * @return array
+     * @return backup_plugin_element
      */
     protected function define_module_plugin_structure() {
-        return [];
+        $plugin = $this->get_plugin_element();
+        $pluginwrapper = new backup_nested_element($this->get_recommended_name());
+        $plugin->add_child($pluginwrapper);
+
+        $icon = new backup_nested_element('activityicon', ['id'], ['timecreated', 'timemodified']);
+        $pluginwrapper->add_child($icon);
+
+        $icon->set_source_table('local_courseicons', [
+            'courseid' => backup::VAR_COURSEID,
+            'cmid' => backup::VAR_MODID,
+        ]);
+
+        $icon->annotate_files('local_courseicons', 'activityicon', null);
+
+        return $plugin;
+    }
+
+    /**
+     * Defines the course-level backup structure for per-course module default icons.
+     *
+     * @return backup_plugin_element
+     */
+    protected function define_course_plugin_structure() {
+        $plugin = $this->get_plugin_element();
+        $pluginwrapper = new backup_nested_element($this->get_recommended_name());
+        $plugin->add_child($pluginwrapper);
+
+        $defaults = new backup_nested_element('defaulticons');
+        $default = new backup_nested_element('defaulticon', ['id'], ['modname', 'timecreated', 'timemodified']);
+        $pluginwrapper->add_child($defaults);
+        $defaults->add_child($default);
+
+        $default->set_source_table('local_courseicons_def', [
+            'courseid' => backup::VAR_COURSEID,
+        ]);
+
+        $default->annotate_files('local_courseicons', 'defaulticon', 'id');
+
+        return $plugin;
     }
 }

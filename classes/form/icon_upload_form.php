@@ -128,7 +128,7 @@ class icon_upload_form extends moodleform {
 
         $iscurrentinlibrary = !empty($currentfilename) && in_array($currentfilename, $libraryicons, true);
 
-        $defaulttab = 'library';
+        $defaulttab = (!empty($currentfilename) && !$iscurrentinlibrary) ? 'upload' : 'library';
         $selectedicon = $iscurrentinlibrary ? $currentfilename : '';
 
         // Add hidden inputs for library support.
@@ -200,7 +200,12 @@ class icon_upload_form extends moodleform {
             $seqhtml .= '<p class="courseicons-seq-hint text-muted small mb-2" id="courseicons-seq-hint"></p>';
             $seqhtml .= '<div class="alert alert-danger py-2 px-3 mb-2 d-none" ' .
                 'id="courseicons-seq-error" role="alert"></div>';
-            $seqhtml .= '<div class="courseicons-seq-slots" id="courseicons-seq-slots"></div>';
+            $seqhtml .= '<div class="courseicons-seq-slots" id="courseicons-seq-slots">';
+            foreach ($bulkactivities as $bact) {
+                $seqhtml .= '<div class="courseicons-seq-slot" data-cmid="' . (int)$bact['cmid'] .
+                    '" data-name="' . s((string)$bact['name']) . '"></div>';
+            }
+            $seqhtml .= '</div>';
             $seqhtml .= '</div>';
 
             $mform->addElement('static', 'seq_preview', '', $seqhtml);
@@ -271,30 +276,8 @@ class icon_upload_form extends moodleform {
 
         $this->add_action_buttons(true, get_string('savechanges', 'local_courseicons'));
 
-        // Require AMD JavaScript.
-        $jsconfig = [
-            'noIconsFoundStr' => get_string('noiconsfound', 'local_courseicons'),
-            'isBulkMulti' => $isbulkmulti,
-            'activities' => $isbulkmulti ? array_values($bulkactivities) : [],
-            'strings' => [
-                'progress' => get_string('sequenceprogress', 'local_courseicons', (object)[
-                    'actual' => '__ACTUAL__',
-                    'expected' => '__EXPECTED__',
-                ]),
-                'mismatch' => get_string('sequencecountmismatch', 'local_courseicons', (object)[
-                    'actual' => '__ACTUAL__',
-                    'expected' => '__EXPECTED__',
-                ]),
-                'hintLibrary' => get_string('sequencehintlibrary', 'local_courseicons'),
-                'hintUpload' => get_string('sequencehintupload', 'local_courseicons', $bulkcount),
-                'noIconAssigned' => get_string('noiconassigned', 'local_courseicons'),
-                'waitingForFile' => get_string('waitingforfile', 'local_courseicons'),
-                'removeSlotIcon' => get_string('removesloticon', 'local_courseicons'),
-                'moveUp' => get_string('moveup', 'local_courseicons'),
-                'moveDown' => get_string('movedown', 'local_courseicons'),
-            ],
-        ];
-        $PAGE->requires->js_call_amd('local_courseicons/form', 'init', [$jsconfig]);
+        // Require AMD JavaScript with minimal scalar payload; strings and activities load via core/str and DOM.
+        $PAGE->requires->js_call_amd('local_courseicons/form', 'init', [$isbulkmulti]);
     }
 
     /**
@@ -440,16 +423,26 @@ class icon_upload_form extends moodleform {
             return $errors;
         }
 
-        if (($data['active_tab'] ?? 'upload') === 'library' && !empty($data['library_icon'])) {
+        $activetab = $data['active_tab'] ?? 'library';
+        if ($activetab === 'library') {
+            $chosenicon = (string)($data['library_icon'] ?? '');
+            if ($chosenicon === '') {
+                $errors['tab_pane_library'] = get_string('required');
+            } else if (!$this->is_valid_courseicon_library_file($chosenicon)) {
+                $errors['tab_pane_library'] = get_string('sequenceinvalidicon', 'local_courseicons');
+            }
             return $errors;
         }
 
-        if (!empty($data['iconfile_filemanager'])) {
-            $draftfiles = $this->fetch_icon_draft_files((int)$data['iconfile_filemanager']);
-            $fileerr = $this->check_icon_draft_files($draftfiles);
-            if ($fileerr !== null) {
-                $errors['iconfile_filemanager'] = $fileerr;
-            }
+        $draftfiles = $this->fetch_icon_draft_files((int)($data['iconfile_filemanager'] ?? 0));
+        if (empty($draftfiles)) {
+            $errors['iconfile_filemanager'] = get_string('required');
+            return $errors;
+        }
+
+        $fileerr = $this->check_icon_draft_files($draftfiles);
+        if ($fileerr !== null) {
+            $errors['iconfile_filemanager'] = $fileerr;
         }
 
         return $errors;

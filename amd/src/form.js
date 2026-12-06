@@ -21,14 +21,13 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(['jquery'], function($) {
+define(['jquery', 'core/str'], function($, Str) {
     return {
-        init: function(config) {
-            config = config || {};
-            var activities = Array.isArray(config.activities) ? config.activities : [];
-            var isBulkMulti = Boolean(config.isBulkMulti) && activities.length > 1;
-            var expectedCount = activities.length;
-            var strings = config.strings || {};
+        init: function(isBulkMultiParam) {
+            var isBulkMulti = typeof isBulkMultiParam === 'object' && isBulkMultiParam !== null
+                ? Boolean(isBulkMultiParam.isBulkMulti)
+                : Boolean(isBulkMultiParam);
+            var strings = {};
 
             var activeTabInput = $('input[name="active_tab"]');
             var libraryIconInput = $('input[name="library_icon"]');
@@ -54,6 +53,19 @@ define(['jquery'], function($) {
             var seqSlots = $('#courseicons-seq-slots');
             var seqClearBtn = $('.courseicons-seq-clear');
             var seqSortBtn = $('.courseicons-seq-sort');
+
+            var activities = [];
+            if (isBulkMulti && seqSlots.length) {
+                seqSlots.find('[data-cmid]').each(function() {
+                    var el = $(this);
+                    activities.push({
+                        cmid: Number(el.attr('data-cmid')),
+                        name: String(el.attr('data-name') || '')
+                    });
+                });
+            }
+            isBulkMulti = isBulkMulti && activities.length > 1;
+            var expectedCount = activities.length;
 
             var libraryMeta = {};
             libraryItems.each(function() {
@@ -498,6 +510,43 @@ define(['jquery'], function($) {
 
             // Initialize visibility.
             updateVisibility();
+
+            if (isBulkMulti) {
+                Str.get_strings([
+                    {
+                        key: 'sequenceprogress',
+                        component: 'local_courseicons',
+                        param: {actual: '__ACTUAL__', expected: '__EXPECTED__'}
+                    },
+                    {
+                        key: 'sequencecountmismatch',
+                        component: 'local_courseicons',
+                        param: {actual: '__ACTUAL__', expected: '__EXPECTED__'}
+                    },
+                    {key: 'sequencehintlibrary', component: 'local_courseicons'},
+                    {key: 'sequencehintupload', component: 'local_courseicons', param: expectedCount},
+                    {key: 'noiconassigned', component: 'local_courseicons'},
+                    {key: 'waitingforfile', component: 'local_courseicons'},
+                    {key: 'removesloticon', component: 'local_courseicons'},
+                    {key: 'moveup', component: 'local_courseicons'},
+                    {key: 'movedown', component: 'local_courseicons'}
+                ]).done(function(s) {
+                    strings = {
+                        progress: s[0],
+                        mismatch: s[1],
+                        hintLibrary: s[2],
+                        hintUpload: s[3],
+                        noIconAssigned: s[4],
+                        waitingForFile: s[5],
+                        removeSlotIcon: s[6],
+                        moveUp: s[7],
+                        moveDown: s[8]
+                    };
+                    if (getMode() === 'sequence') {
+                        renderSequencePreview();
+                    }
+                });
+            }
 
             // Library Icon Selection.
             libraryItems.on('click', function() {
