@@ -31,6 +31,13 @@
  */
 class restore_local_courseicons_plugin extends restore_local_plugin {
     /**
+     * Tracks whether the current module restore task includes a custom activity icon.
+     *
+     * @var bool
+     */
+    private bool $hasactivityicon = false;
+
+    /**
      * Defines the module-level restore paths for individual activity icons.
      *
      * @return restore_path_element[]
@@ -59,7 +66,7 @@ class restore_local_courseicons_plugin extends restore_local_plugin {
     }
 
     /**
-     * Restores an individual activity icon record and its associated file.
+     * Restores an individual activity icon database record during module.xml processing.
      *
      * @param array|object $data
      * @return void
@@ -70,8 +77,7 @@ class restore_local_courseicons_plugin extends restore_local_plugin {
         $data = (object)$data;
         $courseid = (int)$this->task->get_courseid();
         $cmid = (int)$this->task->get_moduleid();
-        $contextid = (int)$this->task->get_contextid();
-        if ($courseid <= 0 || $cmid <= 0 || $contextid <= 0) {
+        if ($courseid <= 0 || $cmid <= 0) {
             return;
         }
 
@@ -87,6 +93,28 @@ class restore_local_courseicons_plugin extends restore_local_plugin {
             $record->timecreated = !empty($data->timecreated) ? (int)$data->timecreated : $now;
             $record->timemodified = !empty($data->timemodified) ? (int)$data->timemodified : $now;
             $DB->insert_record('local_courseicons', $record);
+        }
+
+        $this->hasactivityicon = true;
+    }
+
+    /**
+     * Restores and sanitizes the activity icon file once the module context mapping exists.
+     *
+     * @return void
+     */
+    public function after_restore_module(): void {
+        global $DB;
+
+        if (!$this->hasactivityicon) {
+            return;
+        }
+
+        $courseid = (int)$this->task->get_courseid();
+        $cmid = (int)$this->task->get_moduleid();
+        $contextid = (int)$this->task->get_contextid();
+        if ($courseid <= 0 || $cmid <= 0 || $contextid <= 0) {
+            return;
         }
 
         $this->add_related_files('local_courseicons', 'activityicon', null);
