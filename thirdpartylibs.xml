@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <libraries>
     <library>
-        <location>pix/library/Kahoot.png</location>
+        <location>pix/library/kahoot.png</location>
         <name>Kahoot! Brand Icon</name>
         <description>Trademarked icon of Kahoot! included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
     <library>
@@ -13,7 +13,7 @@
         <name>Canva Brand Icon</name>
         <description>Trademarked icon of Canva included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
     <library>
@@ -21,31 +21,31 @@
         <name>Genially Brand Icon</name>
         <description>Trademarked icon of Genially included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
     <library>
-        <location>pix/library/Padlet.png</location>
+        <location>pix/library/padlet.png</location>
         <name>Padlet Brand Icon</name>
         <description>Trademarked icon of Padlet included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
     <library>
-        <location>pix/library/Wayground.svg</location>
+        <location>pix/library/wayground.svg</location>
         <name>Wayground Brand Icon</name>
         <description>Trademarked icon of Wayground included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
     <library>
-        <location>pix/library/Wordwall.svg</location>
+        <location>pix/library/wordwall.svg</location>
         <name>Wordwall Brand Icon</name>
         <description>Trademarked icon of Wordwall included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
     <library>
@@ -53,7 +53,7 @@
         <name>YouTube Brand Icon</name>
         <description>Trademarked icon of YouTube included for nominative identification of external educational activities.</description>
         <version>1.0</version>
-        <license>Proprietary / Trademark Guidelines</license>
+        <license>Proprietary</license>
         <licenseversion></licenseversion>
     </library>
 </libraries>

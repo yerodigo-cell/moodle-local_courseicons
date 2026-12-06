@@ -14,6 +14,15 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Unit tests for image_optimizer in local_courseicons.
+ *
+ * @package    local_courseicons
+ * @category   test
+ * @copyright  2026 EduPlugins Studio
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace local_courseicons;
 
 /**

@@ -14,6 +14,15 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Integration tests for local_courseicons.
+ *
+ * @package    local_courseicons
+ * @category   test
+ * @copyright  2026 EduPlugins Studio
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace local_courseicons;
 
 use local_courseicons\form\icon_upload_form;
@@ -25,13 +34,12 @@ use local_courseicons\form\icon_upload_form;
  * @category   test
  * @copyright  2026 EduPlugins Studio
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \local_courseicons\form\icon_upload_form
- * @covers     \backup_local_courseicons_plugin
- * @covers     \restore_local_courseicons_plugin
  */
 final class courseicons_test extends \advanced_testcase {
     /**
      * Ensures bulk 'same icon' mode rejects empty library/upload submissions unless deleteicon is checked.
+     *
+     * @covers \local_courseicons\form\icon_upload_form::validation
      */
     public function test_bulk_form_validation_rejects_empty_choice(): void {
         $this->resetAfterTest(true);
@@ -91,6 +99,8 @@ final class courseicons_test extends \advanced_testcase {
 
     /**
      * Ensures sequence bulk validation enforces exact count and rejects path traversal filenames.
+     *
+     * @covers \local_courseicons\form\icon_upload_form::validation
      */
     public function test_sequence_bulk_validation(): void {
         $this->resetAfterTest(true);
@@ -135,7 +145,9 @@ final class courseicons_test extends \advanced_testcase {
     }
 
     /**
-     * Ensures Moodle2 backup and restore preserves individual activity icons (even with duplicate names) and course defaults.
+     * Ensures Moodle2 backup and restore preserves activity icons (even with duplicate names) and course defaults.
+     *
+     * @coversNothing
      */
     public function test_backup_and_restore_preserves_icons(): void {
         global $CFG, $DB, $USER;
@@ -258,6 +270,8 @@ final class courseicons_test extends \advanced_testcase {
 
     /**
      * Ensures head injection emits cacheable pluginfile URLs once and filters unused module types.
+     *
+     * @coversNothing
      */
     public function test_head_html_emits_pluginfile_urls_once_and_filters_unused_modules(): void {
         global $CFG, $COURSE, $DB;

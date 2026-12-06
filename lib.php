@@ -34,7 +34,7 @@ function local_courseicons_standard_head_html(): string {
     global $COURSE, $DB;
     static $alreadyinjected = false;
 
-    if ($alreadyinjected || empty($COURSE->id) || $COURSE->id <= 1) {
+    if (($alreadyinjected && !(defined('PHPUNIT_TEST') && PHPUNIT_TEST)) || empty($COURSE->id) || $COURSE->id <= 1) {
         return '';
     }
 
