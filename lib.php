@@ -197,18 +197,24 @@ function local_courseicons_standard_head_html(): string {
     foreach (array_merge($globaldata, $defaultdata) as $moditem) {
         $modname = $moditem['modname'];
 
-        $selectorsbg[] = ".path-course-view .activity-item.modtype_{$modname} .activityiconcontainer, " .
-            ".path-mod-{$modname} .activity-item.modtype_{$modname} .activityiconcontainer";
+        $selectorsbg[] = ".path-course-view .activity-item.modtype_{$modname} .activityiconcontainer";
+        $selectorsbg[] = ".path-course-section .activity-item.modtype_{$modname} .activityiconcontainer";
+        $selectorsbg[] = ".path-mod-{$modname} .activity-item.modtype_{$modname} .activityiconcontainer";
         $selectorsbg[] = ".path-course-view li.activity.{$modname} .activityiconcontainer";
+        $selectorsbg[] = ".path-course-section li.activity.{$modname} .activityiconcontainer";
         $selectorsbg[] = ".path-course-view li.subtile.{$modname} .tile-icon";
         $selectorsbg[] = ".path-mod-{$modname} .page-header-image .activityiconcontainer";
         $selectorsbg[] = ".path-mod-{$modname} .page-header-headings .activityiconcontainer";
 
-        $selectorsicon[] = ".path-course-view .activity-item.modtype_{$modname} .activityiconcontainer img, " .
-            ".path-mod-{$modname} .activity-item.modtype_{$modname} .activityiconcontainer img";
+        $selectorsicon[] = ".path-course-view .activity-item.modtype_{$modname} .activityiconcontainer img";
+        $selectorsicon[] = ".path-course-section .activity-item.modtype_{$modname} .activityiconcontainer img";
+        $selectorsicon[] = ".path-mod-{$modname} .activity-item.modtype_{$modname} .activityiconcontainer img";
         $selectorsicon[] = ".path-course-view li.activity.{$modname} .activityiconcontainer img";
+        $selectorsicon[] = ".path-course-section li.activity.{$modname} .activityiconcontainer img";
         $selectorsicon[] = ".path-course-view li.activity.{$modname} .activityinstance > a > img.activityicon";
+        $selectorsicon[] = ".path-course-section li.activity.{$modname} .activityinstance > a > img.activityicon";
         $selectorsicon[] = ".path-course-view li.activity.{$modname} .activityinstance > a > img.icon";
+        $selectorsicon[] = ".path-course-section li.activity.{$modname} .activityinstance > a > img.icon";
 
         $selectorsheadericon[] = ".path-mod-{$modname} .page-header-image img";
         $selectorsheadericon[] = ".path-mod-{$modname} .page-header-headings img.activityicon";
@@ -220,19 +226,25 @@ function local_courseicons_standard_head_html(): string {
     foreach ($icondata as $item) {
         $cmid = (int)$item['cmid'];
 
-        $selectorsbg[] = ".path-course-view .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer, " .
-            ".path-mod .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer";
+        $selectorsbg[] = ".path-course-view .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer";
+        $selectorsbg[] = ".path-course-section .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer";
+        $selectorsbg[] = ".path-mod .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer";
         $selectorsbg[] = ".path-course-view #module-{$cmid} .activityiconcontainer";
+        $selectorsbg[] = ".path-course-section #module-{$cmid} .activityiconcontainer";
         $selectorsbg[] = ".path-course-view li.subtile#module-{$cmid} .tile-icon";
         $selectorsbg[] = ".path-course-view li.subtile[data-id=\"{$cmid}\"] .tile-icon";
         $selectorsbg[] = ".path-mod.cmid-{$cmid} .page-header-image .activityiconcontainer";
         $selectorsbg[] = ".path-mod.cmid-{$cmid} .page-header-headings .activityiconcontainer";
 
-        $selectorsicon[] = ".path-course-view .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer img, " .
-            ".path-mod .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer img";
+        $selectorsicon[] = ".path-course-view .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer img";
+        $selectorsicon[] = ".path-course-section .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer img";
+        $selectorsicon[] = ".path-mod .activity-item[data-id=\"{$cmid}\"] .activityiconcontainer img";
         $selectorsicon[] = ".path-course-view #module-{$cmid} .activityiconcontainer img";
+        $selectorsicon[] = ".path-course-section #module-{$cmid} .activityiconcontainer img";
         $selectorsicon[] = ".path-course-view #module-{$cmid} .activityinstance > a > img.activityicon";
+        $selectorsicon[] = ".path-course-section #module-{$cmid} .activityinstance > a > img.activityicon";
         $selectorsicon[] = ".path-course-view #module-{$cmid} .activityinstance > a > img.icon";
+        $selectorsicon[] = ".path-course-section #module-{$cmid} .activityinstance > a > img.icon";
 
         $selectorsheadericon[] = ".path-mod.cmid-{$cmid} .page-header-image img";
         $selectorsheadericon[] = ".path-mod.cmid-{$cmid} .page-header-headings img.activityicon";
@@ -244,8 +256,20 @@ function local_courseicons_standard_head_html(): string {
         $selectorstilecontainer[] = ".path-course-view li.subtile[data-id=\"{$cmid}\"] .tile-icon";
     }
 
+    $selectorspending = array_map(
+        static fn(string $selector): string => $selector . ':not([data-courseicon-ready="1"])',
+        array_merge($selectorsicon, $selectorsheadericon, $selectorstileicon)
+    );
+
     $output = "\n<!-- local_courseicons -->\n<style>\n";
     if (!empty($selectorsbg)) {
+        $output .= "@keyframes local-courseicons-reveal {\n" .
+            "    to {\n" .
+            "        opacity: 1;\n" .
+            "    }\n}\n\n";
+        $output .= implode(",\n", $selectorspending) . " {\n" .
+            "    opacity: 0;\n" .
+            "    animation: local-courseicons-reveal 0s 2s forwards;\n}\n\n";
         $output .= implode(",\n", $selectorsbg) . " {\n" .
             "    background-color: transparent !important;\n" .
             "    background: transparent !important;\n" .
@@ -285,7 +309,26 @@ function local_courseicons_standard_head_html(): string {
     );
     $output .= "<script id=\"local-courseicons-data\" type=\"application/json\">{$jsondata}</script>\n";
 
+    if (!(defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
+        local_courseicons_require_swapper();
+    }
+
     return $output;
+}
+
+/**
+ * Ensures the swapper AMD module is queued once per page request.
+ */
+function local_courseicons_require_swapper(): void {
+    global $PAGE;
+
+    static $jsloaded = false;
+    if ($jsloaded) {
+        return;
+    }
+    $jsloaded = true;
+
+    $PAGE->requires->js_call_amd('local_courseicons/swapper', 'init');
 }
 
 /**
@@ -320,14 +363,8 @@ function local_courseicons_extend_navigation(global_navigation $navigation): voi
         return;
     }
 
-    static $jsloaded = false;
-    if ($jsloaded) {
-        return;
-    }
-    $jsloaded = true;
-
     // Trigger the AMD module which will read its data from the JSON script injected by standard_head_html.
-    $PAGE->requires->js_call_amd('local_courseicons/swapper', 'init');
+    local_courseicons_require_swapper();
 }
 
 /**

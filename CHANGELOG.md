@@ -4,6 +4,18 @@ All notable changes to **Course Activity Icons (`local_courseicons`)** are docum
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [v2.2.5] - 2026-12-12
+
+### Added
+- Built-in letter library icons `Icon-LetterF.png`, `Icon-LetterG.png`, `Icon-LetterH.png`, `Icon-LetterI.png`, and `Icon-LetterJ.png` under `pix/library/`.
+- PHPUnit assertions in `tests/courseicons_test.php` verifying anti-FOUC `:not([data-courseicon-ready="1"])` and `.path-course-section` head CSS rules.
+
+### Fixed
+- Eliminated flash of original Moodle activity icons (FOUC) by hiding pending custom icon `<img>` elements in `<head>` CSS (with a `@keyframes` fail-safe reveal), supporting `.path-course-section` pages, and guaranteeing AMD swapper initialization whenever head styles are injected.
+- Prevented previous icon bitmaps from remaining visible during `pluginfile.php` downloads in `swapper.js` by clearing `src`/`srcset` and marking icons ready on `load`/`error`, re-applying icons when Moodle re-renders inner activity DOM nodes, applying rules in descending precedence order (`icons` > `defaults` > `globals`), and replacing the `150 ms` `MutationObserver` debounce with `requestAnimationFrame`.
+
+---
+
 ## [v2.2.4] - 2026-12-06
 
 ### Added
@@ -127,6 +139,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Initial release allowing teachers to upload custom SVG, PNG, JPG, and GIF icons for individual course activities and resources.
 
+[v2.2.5]: https://github.com/yerodigo-cell/moodle-local_courseicons/compare/v2.2.4...v2.2.5
 [v2.2.4]: https://github.com/yerodigo-cell/moodle-local_courseicons/compare/v2.2.3...v2.2.4
 [v2.2.3]: https://github.com/yerodigo-cell/moodle-local_courseicons/compare/v2.1.4...v2.2.3
 [v2.2.2]: https://github.com/yerodigo-cell/moodle-local_courseicons/releases/tag/v2.2.2

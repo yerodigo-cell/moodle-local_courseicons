@@ -342,6 +342,8 @@ final class courseicons_test extends \advanced_testcase {
         $html = local_courseicons_standard_head_html();
         $this->assertNotEmpty($html);
         $this->assertStringNotContainsString('data:image/', $html);
+        $this->assertStringContainsString(':not([data-courseicon-ready="1"])', $html);
+        $this->assertStringContainsString('.path-course-section', $html);
         $this->assertSame(1, substr_count($html, 'visible-act.svg'));
         $this->assertSame(1, substr_count($html, 'global-page.svg'));
         $this->assertStringNotContainsString('hidden-act.svg', $html);
